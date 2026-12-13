@@ -43,8 +43,8 @@ object Radio {
     val LAMP_OFF = Color.rgb(0x5E, 0x58, 0x4E)
 
     /**
-     * The set's lettering. [LABEL] is Federo (SIL Open Font License), a 1920s–30s Art Deco
-     * face, for everything engraved or lit on the set: plates, windows, buttons, the meter
+     * The set's lettering. [LABEL] is Josefin Sans Bold (SIL Open Font License), a 1920s–30s
+     * geometric Art Deco face, for everything engraved or lit on the set: plates, windows, buttons, the meter
      * and the now-playing window. [BODY] is Special Elite (Apache License 2.0), a worn
      * typewriter, for the lid's typed-up lists and Help. Both are bundled in assets/fonts
      * with their licences. Characters a font lacks fall back to the system font. System
@@ -56,7 +56,7 @@ object Radio {
     val MONO: Typeface = Typeface.MONOSPACE
 
     fun loadFonts(ctx: Context) {
-        runCatching { LABEL = Typeface.createFromAsset(ctx.assets, "fonts/Federo-Regular.ttf") }
+        runCatching { LABEL = Typeface.createFromAsset(ctx.assets, "fonts/JosefinSans-Bold.ttf") }
         runCatching { BODY = Typeface.createFromAsset(ctx.assets, "fonts/SpecialElite-Regular.ttf") }
     }
 
