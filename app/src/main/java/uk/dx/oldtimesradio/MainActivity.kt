@@ -30,7 +30,10 @@ class MainActivity : Activity() {
 
     private lateinit var radioSet: BroadcastSetView
     private lateinit var grille: GrilleView
-    private lateinit var garland: GarlandView
+    // Christmas dressing (see showSeason).
+    private lateinit var xmasFront: ChristmasView
+    private lateinit var xmasCorners: HollyCornersView
+    private lateinit var xmasLid: ChristmasView
     private lateinit var nowPlaying: NowPlayingView
     private lateinit var tonePlate: TonePlateView
     private lateinit var moodLight: MoodLightView
@@ -99,7 +102,17 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) }
         }
-        root.addView(lid)
+        // The lid gets its own bough, lights and a greeting card at Christmas.
+        xmasLid = ChristmasView(this, lid = true)
+        root.addView(FrameLayout(this).apply {
+            clipChildren = false
+            layoutParams = lid.layoutParams
+            lid.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
+            addView(lid)
+            addView(xmasLid, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            xmasLid.translationY = -xmasLid.overhang
+        })
+        showSeason()
         lid.addView(LitNameplate(this, "Station Log").apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, dp(8)) }
@@ -202,25 +215,27 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }
         }
         front.addView(nowPlaying)
-        // At Christmas a string of old lights hangs along the case's top edge: laid over
-        // the front, reaching up above it, so the case and the handle don't move.
-        garland = GarlandView(this)
+        // At Christmas the set is dressed: garland, lights, baubles and bubble lights along
+        // the case's top edge, and holly on its bottom corners. Laid over the front, reaching
+        // up above it, so the case and the handle don't move.
+        xmasFront = ChristmasView(this, lid = false)
+        xmasCorners = HollyCornersView(this)
         root.clipChildren = false
         root.addView(FrameLayout(this).apply {
             clipChildren = false
             addView(front)
-            addView(garland, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(4); rightMargin = dp(4) })
-            garland.translationY = -garland.overhang
+            addView(xmasFront, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            xmasFront.translationY = -xmasFront.overhang
+            addView(xmasCorners, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         })
-        showSeason()
     }
 
-    /** The Christmas lights are up from 1 December until 1 February. */
+    /** The Christmas dressing is up from 1 December until 1 February. */
     private fun showSeason() {
         val today = java.time.LocalDate.now()
-        val on = Season.christmas(today.monthValue, today.dayOfMonth)
-        garland.visibility = if (on) View.VISIBLE else View.GONE
+        val v = if (Season.christmas(today.monthValue, today.dayOfMonth)) View.VISIBLE else View.GONE
+        xmasFront.visibility = v; xmasCorners.visibility = v; xmasLid.visibility = v
     }
 
     // ---- Playing ----
