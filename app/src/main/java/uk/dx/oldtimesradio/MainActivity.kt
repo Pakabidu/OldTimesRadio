@@ -461,7 +461,7 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(if (header) 4 else 12), dp(10), dp(if (header) 4 else 12))
             if (header) setBackgroundColor(Radio.CREAM)
             addView(TextView(context).apply {
-                text = a; textSize = if (header) 13f else 17f
+                text = a; textSize = if (header) 13f else 20f
                 typeface = if (header) Radio.LABEL else Radio.BODY
                 letterSpacing = if (header) 0.3f else 0f
                 setTextColor(when { header -> Radio.INK; lit -> Mood.LAMP; else -> Radio.CREAM })
@@ -620,7 +620,7 @@ class MainActivity : Activity() {
             setTextColor(Radio.INK); setBackgroundColor(Radio.CREAM); setPadding(dp(10), dp(4), dp(10), dp(4))
         })
         if (favs.isEmpty()) box.addView(TextView(this).apply {
-            text = "No songs saved yet"; textSize = 17f; typeface = Radio.BODY; setTextColor(Radio.CREAM); alpha = 0.8f
+            text = "No songs saved yet"; textSize = 20f; typeface = Radio.BODY; setTextColor(Radio.CREAM); alpha = 0.8f
             setPadding(dp(10), dp(12), dp(10), dp(12))
         })
         val fmt = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault())
@@ -634,7 +634,7 @@ class MainActivity : Activity() {
                 setPadding(dp(10), dp(10), dp(10), dp(10))
                 addView(TextView(context).apply {
                     text = "♥  " + Favourites.line(f).replace(" - ", " — ")
-                    textSize = 17f; typeface = Radio.BODY; setTextColor(Radio.CREAM)
+                    textSize = 20f; typeface = Radio.BODY; setTextColor(Radio.CREAM)
                 })
                 addView(TextView(context).apply {
                     text = f.station + (if (f.savedAt > 0) " · " + fmt.format(java.util.Date(f.savedAt)) else "")
@@ -694,7 +694,7 @@ class MainActivity : Activity() {
             setTextColor(Radio.GOLD); setPadding(0, dp(16), 0, dp(4))
         })
         fun para(t: String) = text.addView(TextView(this).apply {
-            this.text = t; textSize = 17f; typeface = Radio.BODY; setTextColor(Radio.CREAM)
+            this.text = t; textSize = 20f; typeface = Radio.BODY; setTextColor(Radio.CREAM)
             setLineSpacing(0f, 1.15f); setPadding(0, dp(2), 0, dp(4))
         })
         heading("The set")
@@ -729,7 +729,7 @@ class MainActivity : Activity() {
         })
         text.addView(TextView(this).apply {
             this.text = "Lettering: Federo by Cyreal (SIL Open Font License) and Special Elite by Astigmatic (Apache License 2.0)"
-            textSize = 13f; typeface = Radio.BODY; setTextColor(Radio.CREAM); alpha = 0.7f; gravity = Gravity.CENTER
+            textSize = 15f; typeface = Radio.BODY; setTextColor(Radio.CREAM); alpha = 0.7f; gravity = Gravity.CENTER
             setPadding(0, dp(6), 0, 0)
         })
         // Where the set is made: its page on GitHub, underlined like a link, opens in the browser.
