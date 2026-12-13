@@ -682,6 +682,17 @@ class MainActivity : Activity() {
             textSize = 13f; typeface = Radio.MONO; setTextColor(Radio.BRASS); gravity = Gravity.CENTER
             setPadding(0, dp(18), 0, 0)
         })
+        // Where the set is made: its page on GitHub, underlined like a link, opens in the browser.
+        text.addView(TextView(this).apply {
+            val link = "github.com/Pakabidu/OldTimesRadio"
+            this.text = android.text.SpannableString(link).apply {
+                setSpan(android.text.style.UnderlineSpan(), 0, link.length, 0)
+            }
+            textSize = 15f; typeface = Radio.SERIF; setTextColor(Radio.GOLD); gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(10))
+            isClickable = true
+            setOnClickListener { Sfx.detent(this@MainActivity); open("https://github.com/Pakabidu/OldTimesRadio") }
+        })
         panel.addView(ScrollView(this).apply {
             addView(text)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
