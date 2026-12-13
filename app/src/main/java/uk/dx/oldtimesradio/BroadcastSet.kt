@@ -52,9 +52,9 @@ class BroadcastSetView(ctx: Context) : CabinetView(ctx), MoodGlow {
     private val faceClip = Path()
     private val arc = paint { style = Paint.Style.STROKE; strokeWidth = 1.1f * d }
     private val tick = paint { strokeWidth = 0.9f * d }
-    private val mark = paint { typeface = Radio.SERIF; textSize = 7f * t; textAlign = Paint.Align.CENTER }
-    private val status = paint { typeface = Radio.SERIF; textSize = 7f * t; letterSpacing = 0.08f; textAlign = Paint.Align.CENTER }
-    private val small = paint { typeface = Radio.SERIF; textSize = 5.5f * t; letterSpacing = 0.25f; textAlign = Paint.Align.CENTER }
+    private val mark = paint { typeface = Radio.LABEL; textSize = 7f * t; textAlign = Paint.Align.CENTER }
+    private val status = paint { typeface = Radio.LABEL; textSize = 7f * t; letterSpacing = 0.08f; textAlign = Paint.Align.CENTER }
+    private val small = paint { typeface = Radio.LABEL; textSize = 5.5f * t; letterSpacing = 0.25f; textAlign = Paint.Align.CENTER }
     private val needlePaint = paint(Color.rgb(0xF4, 0xEC, 0xD8)) { strokeWidth = 1.6f * d; strokeCap = Paint.Cap.ROUND }
     private val hub = paint()
     private val card = paint()
@@ -69,7 +69,7 @@ class BroadcastSetView(ctx: Context) : CabinetView(ctx), MoodGlow {
         const val DB_TOP = -6f
     }
     private val red = paint { style = Paint.Style.STROKE; strokeWidth = 2.2f * d }
-    private val label = paint(Radio.INK) { typeface = Radio.SERIF; textSize = 7.5f * t; letterSpacing = 0.06f; textAlign = Paint.Align.CENTER }
+    private val label = paint(Radio.INK) { typeface = Radio.LABEL; textSize = 7.5f * t; letterSpacing = 0.06f; textAlign = Paint.Align.CENTER }
     private val btn = paint()
     private val btnEdge = paint(Color.BLACK) { style = Paint.Style.STROKE; strokeWidth = 1f * d }
     private val well = paint(Color.argb(0x59, 0, 0, 0))

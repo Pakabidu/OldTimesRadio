@@ -323,10 +323,10 @@ class TonePlateView(ctx: Context) : CabinetView(ctx), MoodGlow {
         }
     var onSleep: (() -> Unit)? = null
 
-    private val label = paint(Radio.INK) { typeface = Radio.SERIF; textSize = 9f * t; letterSpacing = 0.12f; textAlign = Paint.Align.CENTER }
-    private val tiny = paint(Color.rgb(0x2A, 0x28, 0x24)) { typeface = Radio.SERIF; textSize = 5f * t; textAlign = Paint.Align.CENTER }
+    private val label = paint(Radio.INK) { typeface = Radio.LABEL; textSize = 9f * t; letterSpacing = 0.12f; textAlign = Paint.Align.CENTER }
+    private val tiny = paint(Color.rgb(0x2A, 0x28, 0x24)) { typeface = Radio.LABEL; textSize = 5f * t; textAlign = Paint.Align.CENTER }
     /** The knobs' engraved marks (MOOD LIGHT's OFF/ON, the SLEEP minutes): big enough to read at arm's length. */
-    private val marks = paint(Color.rgb(0x22, 0x20, 0x1C)) { typeface = Radio.SERIF; textSize = 7.5f * t; textAlign = Paint.Align.CENTER }
+    private val marks = paint(Color.rgb(0x22, 0x20, 0x1C)) { typeface = Radio.LABEL; textSize = 7.5f * t; textAlign = Paint.Align.CENTER }
     private val markH get() = marks.textSize
     private val bezel = paint()
     private val slotPaint = paint(Color.rgb(0x0E, 0x0C, 0x0A))
@@ -597,7 +597,7 @@ class LitNameplate(ctx: Context, text: String) : CabinetView(ctx), MoodGlow {
     private val outer = RectF()
     private val inner = RectF()
     private val clip = Path()
-    private val ink = paint(Screen.PALE_GOLD) { typeface = Radio.SERIF; textSize = 10 * t; letterSpacing = 0.3f; textAlign = Paint.Align.CENTER }
+    private val ink = paint(Screen.PALE_GOLD) { typeface = Radio.LABEL; textSize = 10 * t; letterSpacing = 0.3f; textAlign = Paint.Align.CENTER }
     private val rim get() = 5 * d
     /** How far the lamp behind the strip is up (0 cold, 1 full). */
     var glow = 1f

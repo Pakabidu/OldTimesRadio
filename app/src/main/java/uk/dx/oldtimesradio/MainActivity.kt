@@ -85,6 +85,7 @@ class MainActivity : Activity() {
             checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
         ) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
         if (!Store.sound(this)) Store.saveSound(this, true)   // the SOUND rocker is gone: never stay muted
+        Radio.loadFonts(this)   // before any part of the set is built
         Sfx.init(this)
         applyKeepScreenOn()
         Caster.init(this)
@@ -461,14 +462,14 @@ class MainActivity : Activity() {
             if (header) setBackgroundColor(Radio.CREAM)
             addView(TextView(context).apply {
                 text = a; textSize = if (header) 13f else 17f
-                typeface = if (header) Radio.SERIF else Typeface.SERIF
+                typeface = if (header) Radio.LABEL else Radio.BODY
                 letterSpacing = if (header) 0.3f else 0f
                 setTextColor(when { header -> Radio.INK; lit -> Mood.LAMP; else -> Radio.CREAM })
                 if (lit) setShadowLayer(8f * resources.displayMetrics.density, 0f, 0f, Mood.AMBER)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             addView(TextView(context).apply {
-                text = b; textSize = 13f; typeface = Radio.SERIF; letterSpacing = 0.1f; gravity = Gravity.END
+                text = b; textSize = 13f; typeface = Radio.LABEL; letterSpacing = 0.1f; gravity = Gravity.END
                 setTextColor(if (header) Radio.INK else Radio.GOLD)
                 layoutParams = LinearLayout.LayoutParams(dp(78), LinearLayout.LayoutParams.WRAP_CONTENT)
             })
@@ -574,7 +575,7 @@ class MainActivity : Activity() {
     /** Bakelite push-button. */
     private fun radioButton(t: String, onClick: () -> Unit) = Button(this).apply {
         text = t
-        typeface = Radio.SERIF
+        typeface = Radio.LABEL
         letterSpacing = 0.12f
         setTextColor(Radio.CREAM)
         background = Radio.buttonBg(this@MainActivity)
@@ -615,11 +616,11 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, dp(6)) }
         }
         box.addView(TextView(this).apply {
-            text = "SONG  ·  ${favs.size} SAVED"; textSize = 13f; typeface = Radio.SERIF; letterSpacing = 0.3f
+            text = "SONG  ·  ${favs.size} SAVED"; textSize = 13f; typeface = Radio.LABEL; letterSpacing = 0.3f
             setTextColor(Radio.INK); setBackgroundColor(Radio.CREAM); setPadding(dp(10), dp(4), dp(10), dp(4))
         })
         if (favs.isEmpty()) box.addView(TextView(this).apply {
-            text = "No songs saved yet"; textSize = 17f; typeface = Typeface.SERIF; setTextColor(Radio.CREAM); alpha = 0.8f
+            text = "No songs saved yet"; textSize = 17f; typeface = Radio.BODY; setTextColor(Radio.CREAM); alpha = 0.8f
             setPadding(dp(10), dp(12), dp(10), dp(12))
         })
         val fmt = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault())
@@ -633,11 +634,11 @@ class MainActivity : Activity() {
                 setPadding(dp(10), dp(10), dp(10), dp(10))
                 addView(TextView(context).apply {
                     text = "♥  " + Favourites.line(f).replace(" - ", " — ")
-                    textSize = 17f; typeface = Typeface.SERIF; setTextColor(Radio.CREAM)
+                    textSize = 17f; typeface = Radio.BODY; setTextColor(Radio.CREAM)
                 })
                 addView(TextView(context).apply {
                     text = f.station + (if (f.savedAt > 0) " · " + fmt.format(java.util.Date(f.savedAt)) else "")
-                    textSize = 13f; typeface = Radio.SERIF; letterSpacing = 0.05f; setTextColor(Radio.GOLD)
+                    textSize = 13f; typeface = Radio.LABEL; letterSpacing = 0.05f; setTextColor(Radio.GOLD)
                     setPadding(dp(26), dp(2), 0, 0)
                 })
                 background = android.graphics.drawable.StateListDrawable().apply {
@@ -689,11 +690,11 @@ class MainActivity : Activity() {
         })
         val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), 0, dp(4), dp(8)) }
         fun heading(t: String) = text.addView(TextView(this).apply {
-            this.text = t.uppercase(); textSize = 14f; typeface = Radio.SERIF; letterSpacing = 0.2f
+            this.text = t.uppercase(); textSize = 14f; typeface = Radio.LABEL; letterSpacing = 0.2f
             setTextColor(Radio.GOLD); setPadding(0, dp(16), 0, dp(4))
         })
         fun para(t: String) = text.addView(TextView(this).apply {
-            this.text = t; textSize = 17f; typeface = Typeface.SERIF; setTextColor(Radio.CREAM)
+            this.text = t; textSize = 17f; typeface = Radio.BODY; setTextColor(Radio.CREAM)
             setLineSpacing(0f, 1.15f); setPadding(0, dp(2), 0, dp(4))
         })
         heading("The set")
@@ -726,13 +727,18 @@ class MainActivity : Activity() {
             textSize = 13f; typeface = Radio.MONO; setTextColor(Radio.BRASS); gravity = Gravity.CENTER
             setPadding(0, dp(18), 0, 0)
         })
+        text.addView(TextView(this).apply {
+            this.text = "Lettering: Jost, by the Jost Project Authors (SIL Open Font License)"
+            textSize = 13f; typeface = Radio.BODY; setTextColor(Radio.CREAM); alpha = 0.7f; gravity = Gravity.CENTER
+            setPadding(0, dp(6), 0, 0)
+        })
         // Where the set is made: its page on GitHub, underlined like a link, opens in the browser.
         text.addView(TextView(this).apply {
             val link = "github.com/Pakabidu/OldTimesRadio"
             this.text = android.text.SpannableString(link).apply {
                 setSpan(android.text.style.UnderlineSpan(), 0, link.length, 0)
             }
-            textSize = 15f; typeface = Radio.SERIF; setTextColor(Radio.GOLD); gravity = Gravity.CENTER
+            textSize = 15f; typeface = Radio.LABEL; setTextColor(Radio.GOLD); gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(10))
             isClickable = true
             setOnClickListener { Sfx.detent(this@MainActivity); open("https://github.com/Pakabidu/OldTimesRadio") }

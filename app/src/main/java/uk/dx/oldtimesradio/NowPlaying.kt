@@ -41,8 +41,8 @@ class NowPlayingView(ctx: Context) : CabinetView(ctx), MoodGlow {
     private val outer = RectF()
     private val inner = RectF()
     private val clip = Path()
-    private val head = paint { typeface = Radio.SERIF; textSize = 6.5f * t; letterSpacing = 0.3f; textAlign = Paint.Align.CENTER }
-    private val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Radio.SERIF; textSize = 11 * t; letterSpacing = 0.04f; textAlign = Paint.Align.CENTER }
+    private val head = paint { typeface = Radio.LABEL; textSize = 6.5f * t; letterSpacing = 0.3f; textAlign = Paint.Align.CENTER }
+    private val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Radio.LABEL; textSize = 11 * t; letterSpacing = 0.04f; textAlign = Paint.Align.CENTER }
     private val ring = paint()
     private val dome = paint()
     private val well = paint(Color.argb(0x66, 0, 0, 0))

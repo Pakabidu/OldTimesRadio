@@ -42,9 +42,21 @@ object Radio {
     val LAMP_ERROR = Color.rgb(0xFF, 0x5A, 0x4A)
     val LAMP_OFF = Color.rgb(0x5E, 0x58, 0x4E)
 
-    val SERIF: Typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-    val SERIF_ITALIC: Typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
+    /**
+     * The set's lettering: Jost, a free Futura-style geometric face (SIL Open Font License,
+     * bundled in assets/fonts with its licence), like the engraved capitals on 1940s dials
+     * and control plates. [LABEL] is SemiBold for plates, windows and buttons; [BODY] is
+     * Regular for the lists and Help. System fonts stand in until [loadFonts] runs.
+     */
+    var LABEL: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); private set
+    var BODY: Typeface = Typeface.SANS_SERIF; private set
+    /** Stamped figures (the version line). */
     val MONO: Typeface = Typeface.MONOSPACE
+
+    fun loadFonts(ctx: Context) {
+        runCatching { LABEL = Typeface.createFromAsset(ctx.assets, "fonts/Jost-SemiBold.ttf") }
+        runCatching { BODY = Typeface.createFromAsset(ctx.assets, "fonts/Jost-Regular.ttf") }
+    }
 
     fun dp(ctx: Context, v: Float) = v * ctx.resources.displayMetrics.density
 

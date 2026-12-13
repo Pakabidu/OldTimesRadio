@@ -20,6 +20,10 @@ The whole app must feel like **warm, old radio equipment in used condition**: no
 - **Period materials.** Black alligator leatherette, bakelite, etched/mottled chrome
   (`Hardware.plate`), slotted screws, brass/copper hardware, cream engraved lettering,
   gold dial scales, faceted jewel lamps (`Hardware.jewel`), backlit glass (`Screen`).
+- **Lettering.** Jost (free, SIL OFL; `assets/fonts` with its licence), a Futura-style
+  geometric face like 1940s dial and plate engraving: `Radio.LABEL` (SemiBold) for plates,
+  windows and buttons, `Radio.BODY` (Regular) for lists and Help. Loaded by
+  `Radio.loadFonts` before the views are built. The Christmas card keeps a system script.
 - **Readable for older eyes.** Custom-drawn text uses the `t` text unit (1.3–1.5× and
   follows the system font scale); TextViews 13sp and up. Long labels shrink with
   `fitText` rather than overflow.
