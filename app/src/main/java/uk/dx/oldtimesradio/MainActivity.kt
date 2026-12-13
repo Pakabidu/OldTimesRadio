@@ -30,6 +30,7 @@ class MainActivity : Activity() {
 
     private lateinit var radioSet: BroadcastSetView
     private lateinit var grille: GrilleView
+    private lateinit var garland: GarlandView
     private lateinit var nowPlaying: NowPlayingView
     private lateinit var tonePlate: TonePlateView
     private lateinit var moodLight: MoodLightView
@@ -201,7 +202,25 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }
         }
         front.addView(nowPlaying)
-        root.addView(front)
+        // At Christmas a string of old lights hangs along the case's top edge: laid over
+        // the front, reaching up above it, so the case and the handle don't move.
+        garland = GarlandView(this)
+        root.clipChildren = false
+        root.addView(FrameLayout(this).apply {
+            clipChildren = false
+            addView(front)
+            addView(garland, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(4); rightMargin = dp(4) })
+            garland.translationY = -garland.overhang
+        })
+        showSeason()
+    }
+
+    /** The Christmas lights are up from 1 December until 1 February. */
+    private fun showSeason() {
+        val today = java.time.LocalDate.now()
+        val on = Season.christmas(today.monthValue, today.dayOfMonth)
+        garland.visibility = if (on) View.VISIBLE else View.GONE
     }
 
     // ---- Playing ----
@@ -714,6 +733,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        showSeason()   // the lights come down by themselves on 1 February
         showState()
         // Look for a new build every time the app opens, and again on coming back to it
         // after a while (at most once an hour).

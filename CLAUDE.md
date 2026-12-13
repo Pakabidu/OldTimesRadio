@@ -52,6 +52,9 @@ The whole app must feel like **warm, old radio equipment in used condition**: no
   dialog via `MediaRouter`, not `MediaRouteButton` (that needs an AppCompat theme).
 - Favourites: the heart on `NowPlayingView` saves `FavouriteSong`s (`Favourites`: pure
   rules and the YouTube/Spotify search links). No playlist export (the user removed it).
+- `GarlandView`: Christmas (1 Dec–31 Jan, `Season`, tested): an old string of painted C9
+  bulbs in swags over the case's top edge with a red bow and holly; twinkles slowly, always on.
+  The coloured bulbs are the one seasonal exception to the warm-light colour rules.
 - `LitPanel`: the ruled lists in the lid (station log, favourites); backlit amber with
   glowing lettering when the mood light is on.
 - `Store`: preferences, including the station log as JSON.
@@ -63,7 +66,7 @@ The whole app must feel like **warm, old radio equipment in used condition**: no
   (`.github/workflows/build.yml`) runs unit tests and builds the APK on every push;
   watch it. Only builds from `main` are published as releases (with `version.txt`),
   which the in-app updater reads (it checks on every start, and at most hourly on return).
-- Pure-Kotlin modules (`Stations`, `Sleep`, `Tags`, `Upnp`, `Favourites`, `Reconnect`) have JVM tests in `app/src/test`. Run them
+- Pure-Kotlin modules (`Stations`, `Sleep`, `Tags`, `Upnp`, `Favourites`, `Reconnect`, `Season`) have JVM tests in `app/src/test`. Run them
   locally with a plain Kotlin/JVM Gradle project. Keep new rules pure so they're testable.
   Tests compile against android.jar on CI: no JDK-only APIs (e.g. `com.sun.net.httpserver`).
 - Preview custom-drawn UI with a browser canvas mock (same geometry) before pushing.
