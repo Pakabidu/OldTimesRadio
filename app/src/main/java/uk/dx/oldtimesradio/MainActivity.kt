@@ -728,7 +728,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(18), 0, 0)
         })
         text.addView(TextView(this).apply {
-            this.text = "Lettering: Jost, by the Jost Project Authors (SIL Open Font License)"
+            this.text = "Lettering: Federo by Cyreal (SIL Open Font License) and Special Elite by Astigmatic (Apache License 2.0)"
             textSize = 13f; typeface = Radio.BODY; setTextColor(Radio.CREAM); alpha = 0.7f; gravity = Gravity.CENTER
             setPadding(0, dp(6), 0, 0)
         })

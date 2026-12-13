@@ -43,10 +43,12 @@ object Radio {
     val LAMP_OFF = Color.rgb(0x5E, 0x58, 0x4E)
 
     /**
-     * The set's lettering: Jost, a free Futura-style geometric face (SIL Open Font License,
-     * bundled in assets/fonts with its licence), like the engraved capitals on 1940s dials
-     * and control plates. [LABEL] is SemiBold for plates, windows and buttons; [BODY] is
-     * Regular for the lists and Help. System fonts stand in until [loadFonts] runs.
+     * The set's lettering. [LABEL] is Federo (SIL Open Font License), a 1920s–30s Art Deco
+     * face, for everything engraved or lit on the set: plates, windows, buttons, the meter
+     * and the now-playing window. [BODY] is Special Elite (Apache License 2.0), a worn
+     * typewriter, for the lid's typed-up lists and Help. Both are bundled in assets/fonts
+     * with their licences. Characters a font lacks fall back to the system font. System
+     * fonts stand in until [loadFonts] runs.
      */
     var LABEL: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); private set
     var BODY: Typeface = Typeface.SANS_SERIF; private set
@@ -54,8 +56,8 @@ object Radio {
     val MONO: Typeface = Typeface.MONOSPACE
 
     fun loadFonts(ctx: Context) {
-        runCatching { LABEL = Typeface.createFromAsset(ctx.assets, "fonts/Jost-SemiBold.ttf") }
-        runCatching { BODY = Typeface.createFromAsset(ctx.assets, "fonts/Jost-Regular.ttf") }
+        runCatching { LABEL = Typeface.createFromAsset(ctx.assets, "fonts/Federo-Regular.ttf") }
+        runCatching { BODY = Typeface.createFromAsset(ctx.assets, "fonts/SpecialElite-Regular.ttf") }
     }
 
     fun dp(ctx: Context, v: Float) = v * ctx.resources.displayMetrics.density
