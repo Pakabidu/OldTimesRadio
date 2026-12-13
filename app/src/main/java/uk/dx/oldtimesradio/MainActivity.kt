@@ -34,6 +34,9 @@ class MainActivity : Activity() {
     private lateinit var xmasFront: ChristmasView
     private lateinit var xmasCorners: HollyCornersView
     private lateinit var xmasLid: ChristmasView
+    private lateinit var xmasSides: SideLightsView
+    private lateinit var xmasLidSides: SideLightsView
+    private lateinit var xmasLidCorners: HollyCornersView
     private lateinit var nowPlaying: NowPlayingView
     private lateinit var tonePlate: TonePlateView
     private lateinit var moodLight: MoodLightView
@@ -104,11 +107,16 @@ class MainActivity : Activity() {
         }
         // The lid gets its own bough, lights and a greeting card at Christmas.
         xmasLid = ChristmasView(this, lid = true)
+        xmasLidSides = SideLightsView(this, dp(22).toFloat(), dp(18).toFloat(), 9)
+        xmasLidCorners = HollyCornersView(this, 1.0f)
         root.addView(FrameLayout(this).apply {
             clipChildren = false
             layoutParams = lid.layoutParams
             lid.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
             addView(lid)
+            addView(xmasLidSides, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(xmasLidCorners, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
             addView(xmasLid, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
             xmasLid.translationY = -xmasLid.overhang
         })
@@ -219,11 +227,13 @@ class MainActivity : Activity() {
         // the case's top edge, and holly on its bottom corners. Laid over the front, reaching
         // up above it, so the case and the handle don't move.
         xmasFront = ChristmasView(this, lid = false)
-        xmasCorners = HollyCornersView(this)
+        xmasCorners = HollyCornersView(this, 1.1f)
+        xmasSides = SideLightsView(this, dp(18).toFloat(), dp(18).toFloat(), 3)
         root.clipChildren = false
         root.addView(FrameLayout(this).apply {
             clipChildren = false
             addView(front)
+            addView(xmasSides, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(xmasFront, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
             xmasFront.translationY = -xmasFront.overhang
             addView(xmasCorners, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
@@ -235,7 +245,7 @@ class MainActivity : Activity() {
     private fun showSeason() {
         val today = java.time.LocalDate.now()
         val v = if (Season.christmas(today.monthValue, today.dayOfMonth)) View.VISIBLE else View.GONE
-        xmasFront.visibility = v; xmasCorners.visibility = v; xmasLid.visibility = v
+        for (x in listOf(xmasFront, xmasCorners, xmasSides, xmasLid, xmasLidSides, xmasLidCorners)) x.visibility = v
     }
 
     // ---- Playing ----

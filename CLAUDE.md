@@ -52,13 +52,14 @@ The whole app must feel like **warm, old radio equipment in used condition**: no
   dialog via `MediaRouter`, not `MediaRouteButton` (that needs an AppCompat theme).
 - Favourites: the heart on `NowPlayingView` saves `FavouriteSong`s (`Favourites`: pure
   rules and the YouTube/Spotify search links). No playlist export (the user removed it).
-- Christmas (1 Dec–31 Jan, `Season`, tested): `ChristmasView` dresses the case's top edge
-  (fir garland, pine cones, cotton snow, painted C9 bulbs, lametta tinsel, mercury-glass
-  baubles over the grille clear of the magic eye, two bubble lights, a velvet bow with holly)
-  and, with `lid = true`, the lid (bough, lights, a greeting card); `HollyCornersView` puts
-  holly on the case's bottom corners. Still parts are cached in a bitmap; bulbs, tinsel and
-  bubbles animate at ~14 fps. The coloured lights are the one seasonal exception to the
-  warm-light colour rules. Decorations don't take touches (they pass to the set beneath).
+- Christmas (1 Dec–31 Jan, `Season`, tested), kept modest but over the whole stack:
+  `ChristmasView` dresses the case's top edge (light fir garland, pine cones, painted C9
+  bulbs, a little lametta, three mercury-glass baubles clear of the magic eye, a velvet bow
+  with holly) and, with `lid = true`, the lid (small bough, lights, a greeting card);
+  `SideLightsView` runs a slim string of small bulbs down both sides of the case and of the
+  lid; `HollyCornersView` puts holly on the bottom corners of both. Still parts are cached in
+  a bitmap; bulbs and tinsel animate at ~14 fps. The coloured lights are the one seasonal
+  exception to the warm-light colour rules. Decorations don't take touches.
 - `LitPanel`: the ruled lists in the lid (station log, favourites); backlit amber with
   glowing lettering when the mood light is on.
 - `Store`: preferences, including the station log as JSON.

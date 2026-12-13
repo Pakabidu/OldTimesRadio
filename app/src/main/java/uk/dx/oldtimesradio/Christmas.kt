@@ -22,20 +22,20 @@ import kotlin.random.Random
 /**
  * Christmas on the set (1 December to 31 January, see [Season]), dressed the way a
  * family would have dressed their wireless in the forties: a bushy fir garland in swags
- * along the top edge with pine cones and cotton-wool snow, an old string of painted
- * glass bulbs and silver lametta tinsel through it, mercury-glass baubles hanging on
- * threads, a pair of bubble lights standing at the corners, and a red velvet bow with
- * holly. In the lid, a smaller bough with lights and a propped-up greeting card.
+ * along the top edge with pine cones, an old string of painted glass bulbs and a little
+ * silver lametta tinsel through it, three mercury-glass baubles hanging on threads, and a
+ * red velvet bow with holly. In the lid, a smaller bough with lights and a propped-up
+ * greeting card. ([SideLightsView] runs lights down the sides of the whole stack.)
  *
- * The bulbs glow and twinkle slowly and unevenly, the tinsel shimmers and the bubble
- * lights bubble, whether or not the set is playing. The still parts are painted once
+ * The bulbs glow and twinkle slowly and unevenly and the tinsel shimmers, whether or not
+ * the set is playing. The still parts are painted once
  * into a bitmap; only the moving parts are redrawn, about 14 times a second.
  *
  * Laid over the top edge of the case (or lid): hooks sit [overhang] below this view's top.
  */
 class ChristmasView(ctx: Context, private val lid: Boolean) : CabinetView(ctx), MoodGlow {
     /** How far the garland's hooks sit below this view's top: where the case's top edge is. */
-    val overhang get() = (if (lid) 8 else 56) * d
+    val overhang get() = (if (lid) 8 else 20) * d
 
     private class Bulb(val x: Float, val y: Float, val tilt: Float, val colour: Int, val speed: Float, val phase: Float, val lazy: Boolean)
     private class Strand(val x: Float, val y: Float, val len: Float, val seed: Int)
@@ -54,7 +54,7 @@ class ChristmasView(ctx: Context, private val lid: Boolean) : CabinetView(ctx), 
     private var running = false
 
     override fun onMeasure(w: Int, h: Int) =
-        setMeasuredDimension(MeasureSpec.getSize(w), ((if (lid) 82 else 160) * d).toInt())
+        setMeasuredDimension(MeasureSpec.getSize(w), ((if (lid) 82 else 100) * d).toInt())
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         bulbs.clear(); strands.clear(); bubblers.clear()
@@ -72,36 +72,30 @@ class ChristmasView(ctx: Context, private val lid: Boolean) : CabinetView(ctx), 
         val fw = w.toFloat()
         if (lid) {
             val hooks = listOf(10 * d, fw * 0.5f, fw - 10 * d)
-            val swags = listOf(swag(hooks[0], hooks[1], y0, 9 * d), swag(hooks[1], hooks[2], y0, 9 * d))
+            val swags = listOf(swag(hooks[0], hooks[1], y0, 7 * d), swag(hooks[1], hooks[2], y0, 7 * d))
             val rnd = Random(77); var k = 2
             for (sw in swags) for (j in 1 until 5) addBulb(sw[(j * 60 / 5f).roundToInt()], rnd, k++)
-            swags.forEachIndexed { i, sw -> fir(c, sw, 90 + i, 13 * d) }
-            swags.forEachIndexed { i, sw -> for (j in 0 until 60 step 9) strands += Strand(sw[j].first, sw[j].second + 3 * d, (8 + (j * 7) % 6) * d, j + 400 + i) }
+            swags.forEachIndexed { i, sw -> fir(c, sw, 90 + i, 9 * d) }
             cone(c, hooks[0] + 2 * d, y0 + 4 * d, 9 * d, -0.3f); cone(c, hooks[2] - 2 * d, y0 + 4 * d, 9 * d, 0.3f)
             card(c, fw - 46 * d, y0 + 36 * d, 58 * d, 40 * d, 0.13f)
-            bowX = hooks[1]; bowY = y0 + 1 * d; bowScale = 1.2f
+            bowX = hooks[1]; bowY = y0 + 1 * d; bowScale = 1.0f
         } else {
             val hooks = listOf(0.05f, 0.28f, 0.5f, 0.72f, 0.95f).map { 4 * d + it * (fw - 8 * d) }
-            val swags = (0 until 4).map { swag(hooks[it], hooks[it + 1], y0, 15 * d) }
+            val swags = (0 until 4).map { swag(hooks[it], hooks[it + 1], y0, 11 * d) }
             // The case's layout, so baubles hang over the grille clear of the magic eye.
             val fx = 12 * d; val fwi = fw - 24 * d; val gw = (fwi - 10 * d) * 1.6f / 2.6f
             val ex = fx + gw / 2; val tx = fx + gw + 10 * d; val tw = fwi - gw - 10 * d
-            cotton(c, 14 * d, y0 - 2 * d, fw - 28 * d, 7)
             val rnd = Random(25); var k = 0
-            for (sw in swags) for (j in 1 until 6) addBulb(sw[(j * 60 / 6f).roundToInt()], rnd, k++)
-            val baubles = listOf(
-                Bauble(fx + gw * 0.12f, 58f, 10f, 0, 0), Bauble(fx + gw * 0.3f, 84f, 8.5f, 3, 1),
-                Bauble(ex + gw * 0.21f, 70f, 9.5f, 1, 0), Bauble(ex + gw * 0.39f, 50f, 8f, 5, 1),
-                Bauble(tx + tw * 0.08f, 44f, 7f, 2, 1))
+            for (sw in swags) for (j in 1 until 5) addBulb(sw[(j * 60 / 5f).roundToInt()], rnd, k++)
+            val baubles = listOf(Bauble(fx + gw * 0.14f, 52f, 8.5f, 0, 0), Bauble(ex + gw * 0.24f, 64f, 8f, 1, 1),
+                Bauble(tx + tw * 0.1f, 40f, 6.5f, 2, 1))
             stroke.color = Color.argb(0x8C, 0xC8, 0xBE, 0xA0); stroke.strokeWidth = 0.5f * d
             for (b in baubles) c.drawLine(b.x, y0 + 8 * d, b.x, y0 + (b.len - b.r - 3) * d, stroke)
-            swags.forEachIndexed { i, sw -> fir(c, sw, 31 + i, 15 * d) }
+            swags.forEachIndexed { i, sw -> fir(c, sw, 31 + i, 10 * d) }
             hooks.forEachIndexed { i, hx -> if (i != 2) { cone(c, hx - 3 * d, y0 + 5 * d, 9 * d, -0.5f); cone(c, hx + 4 * d, y0 + 6 * d, 8 * d, 0.6f) } }
             for (b in baubles) bauble(c, b.x, y0 + b.len * d, b.r * d, BAUBLES[b.colour], b.colour * 7 + 3, b.kind)
-            swags.forEachIndexed { i, sw -> for (j in 0 until 60 step 5) strands += Strand(sw[j].first, sw[j].second + 4 * d, (12 + (j * 13) % 10) * d, j + i * 61) }
-            bubblers += Triple(hooks[0] + 6 * d, y0 + 2 * d, Color.rgb(0xF0, 0x5A, 0x30))
-            bubblers += Triple(hooks[4] - 6 * d, y0 + 2 * d, Color.rgb(0x40, 0x90, 0xF0))
-            bowX = hooks[2]; bowY = y0 + 2 * d; bowScale = 1.5f
+            swags.forEachIndexed { i, sw -> for (j in 0 until 60 step 12) strands += Strand(sw[j].first, sw[j].second + 4 * d, (10 + (j * 13) % 6) * d, j + i * 61) }
+            bowX = hooks[2]; bowY = y0 + 2 * d; bowScale = 1.15f
         }
         still?.recycle(); still = bmp
     }
@@ -233,7 +227,7 @@ class ChristmasView(ctx: Context, private val lid: Boolean) : CabinetView(ctx), 
     private fun fir(c: Canvas, pts: List<Pair<Float, Float>>, seed: Int, thick: Float) {
         val rnd = Random(seed)
         val cols = intArrayOf(Color.rgb(0x0C, 0x20, 0x10), Color.rgb(0x18, 0x3C, 0x1E), Color.rgb(0x2A, 0x58, 0x2C), Color.rgb(0x46, 0x7A, 0x40))
-        for (pass in 0 until 4) for ((x, y) in pts) repeat(if (pass < 2) 3 else 2) {
+        for (pass in 0 until 4) for ((x, y) in pts.filterIndexed { i, _ -> i % 2 == 0 }) repeat(if (pass < 2) 3 else 2) {
             val l = (5 * d + rnd.nextFloat() * thick) * (1 - pass * 0.12f)
             val ang = (Math.PI / 2 + (rnd.nextFloat() - 0.5f) * 2.6f).toFloat()
             val ex = x + cos(ang) * l; val ey = y + sin(ang) * l * 0.75f
@@ -377,7 +371,7 @@ class ChristmasView(ctx: Context, private val lid: Boolean) : CabinetView(ctx), 
 }
 
 /** Sprigs of holly with berries tucked on the case's two bottom corners, at Christmas. */
-class HollyCornersView(ctx: Context) : CabinetView(ctx) {
+class HollyCornersView(ctx: Context, private val size: Float = 1.1f) : CabinetView(ctx) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val path = Path()
@@ -390,7 +384,7 @@ class HollyCornersView(ctx: Context) : CabinetView(ctx) {
     }
 
     private fun sprig(c: Canvas, x: Float, y: Float, dir: Float) {
-        c.save(); c.translate(x, y); c.scale(dir * 1.3f, 1.3f)
+        c.save(); c.translate(x, y); c.scale(dir * size, size)
         for ((ang, len) in listOf(-150f to 16f, -110f to 18f, -70f to 14f, -30f to 12f)) {
             c.save(); c.rotate(ang)
             val l = len * d; val wd = 4.6f * d
@@ -413,5 +407,104 @@ class HollyCornersView(ctx: Context) : CabinetView(ctx) {
         }
         fill.shader = null
         c.restore()
+    }
+}
+
+/**
+ * A slim string of small painted bulbs down both sides of the case (or lid) at Christmas,
+ * just outside its edges in a gentle wave, so the whole stack is framed in light. Spans
+ * the parent's full height, from [topGap] to [bottomGap] from its ends.
+ */
+class SideLightsView(ctx: Context, private val topGap: Float, private val bottomGap: Float, private val seed: Int) : CabinetView(ctx), MoodGlow {
+    private class Bulb(val x: Float, val y: Float, val tilt: Float, val colour: Int, val speed: Float, val phase: Float, val lazy: Boolean, val dir: Float)
+
+    private val bulbs = ArrayList<Bulb>()
+    private val wires = ArrayList<Path>()
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val wire = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(0x1E, 0x2A, 0x18) }
+    private val twist = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(0x3A, 0x4A, 0x2C) }
+    private val bulbPath = Path()
+    private val r = RectF()
+    private var running = false
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        bulbs.clear(); wires.clear()
+        wire.strokeWidth = 1.3f * d; twist.strokeWidth = 0.6f * d
+        twist.pathEffect = android.graphics.DashPathEffect(floatArrayOf(2 * d, 2 * d), 0f)
+        val L = 12 * d; val wd = 7.6f * d
+        bulbPath.reset()
+        bulbPath.moveTo(-wd * 0.32f, 0f)
+        bulbPath.cubicTo(-wd * 0.62f, L * 0.35f, -wd * 0.55f, L * 0.78f, 0f, L)
+        bulbPath.cubicTo(wd * 0.55f, L * 0.78f, wd * 0.62f, L * 0.35f, wd * 0.32f, 0f)
+        bulbPath.close()
+        val yTop = topGap; val yBot = h - bottomGap
+        if (yBot <= yTop) return
+        val rnd = Random(seed)
+        var k = seed
+        for ((edge, dir) in listOf(0f to -1f, w.toFloat() to 1f)) {
+            // A gentle wave just outside the edge.
+            fun xAt(y: Float) = edge + dir * (2.5f + 2.2f * sin((y - yTop) / (38 * d) * Math.PI.toFloat())) * d
+            val p = Path(); p.moveTo(xAt(yTop), yTop)
+            var y = yTop; while (y < yBot) { y = minOf(yBot, y + 2 * d); p.lineTo(xAt(y), y) }
+            wires += p
+            var by = yTop + 26 * d
+            while (by < yBot - 14 * d) {
+                bulbs += Bulb(xAt(by), by, dir * (0.9f + (rnd.nextFloat() - 0.5f) * 0.4f), COLOURS[k++ % COLOURS.size],
+                    0.6f + rnd.nextFloat() * 0.9f, rnd.nextFloat() * 6.28f, rnd.nextInt(9) == 0, dir)
+                by += 34 * d
+            }
+        }
+    }
+
+    private fun brightness(b: Bulb, time: Float): Float {
+        var v = 0.8f + 0.2f * sin(time * b.speed + b.phase)
+        if (b.lazy) v *= 0.75f + 0.25f * (0.5f + 0.5f * sin(time * 0.37f + b.phase * 2))
+        return v.coerceIn(0f, 1f)
+    }
+
+    override fun onDraw(c: Canvas) {
+        val time = SystemClock.uptimeMillis() / 1000f
+        for (b in bulbs) {
+            val v = brightness(b, time); val hx = b.x + b.dir * 6 * d; val hy = b.y + 5 * d
+            fill.shader = RadialGradient(hx, hy, 10 * d, intArrayOf(alpha(b.colour, (0x8C * v).toInt()), alpha(b.colour, (0x2E * v).toInt()), alpha(b.colour, 0)),
+                floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(hx, hy, 10 * d, fill)
+        }
+        fill.shader = null
+        for (p in wires) { c.drawPath(p, wire); c.drawPath(p, twist) }
+        for (b in bulbs) {
+            val v = brightness(b, time)
+            c.save(); c.translate(b.x, b.y); c.scale(0.72f, 0.72f); c.rotate(Math.toDegrees(-b.tilt.toDouble()).toFloat())
+            fill.shader = LinearGradient(-2 * d, 0f, 2 * d, 0f, intArrayOf(Color.rgb(0x10, 0x18, 0x0C), Color.rgb(0x3C, 0x4C, 0x30), Color.rgb(0x0C, 0x12, 0x08)), null, Shader.TileMode.CLAMP)
+            r.set(-2 * d, -0.5f * d, 2 * d, 3.5f * d); c.drawRoundRect(r, 0.8f * d, 0.8f * d, fill)
+            c.translate(0f, 3.2f * d)
+            val hot = Radio.mix(b.colour, Color.WHITE, 0.55f * v); val dark = Radio.mix(b.colour, Color.BLACK, 0.55f)
+            fill.shader = RadialGradient(0f, 4.5f * d, 6 * d, intArrayOf(Radio.mix(dark, hot, v), Radio.mix(dark, b.colour, 0.4f + 0.6f * v), dark),
+                floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+            c.drawPath(bulbPath, fill)
+            fill.shader = null; fill.color = Color.argb(0x72, 255, 255, 255); c.drawCircle(-1.5f * d, 3.5f * d, 0.9f * d, fill)
+            c.restore()
+        }
+        if (running) postInvalidateDelayed(70)
+    }
+
+    private fun alpha(c: Int, a: Int) = Color.argb(a.coerceIn(0, 255), Color.red(c), Color.green(c), Color.blue(c))
+
+    override fun glows(): List<Glow> = bulbs.map { b ->
+        val hx = b.x + b.dir * 6 * d; val hy = b.y + 5 * d
+        Glow(RectF(hx - 4 * d, hy - 4 * d, hx + 4 * d, hy + 4 * d), b.colour, 0.6f)
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); running = visibility == VISIBLE; invalidate() }
+    override fun onDetachedFromWindow() { running = false; super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(v: android.view.View, visibility: Int) {
+        super.onVisibilityChanged(v, visibility)
+        running = visibility == VISIBLE && isAttachedToWindow
+        if (running) invalidate()
+    }
+
+    private companion object {
+        val COLOURS = intArrayOf(Color.rgb(0xE8, 0x34, 0x24), Color.rgb(0x3A, 0xB0, 0x48), Color.rgb(0xFF, 0x9C, 0x2C),
+            Color.rgb(0x3C, 0x6C, 0xE0), Color.rgb(0xFF, 0xE4, 0xB4))
     }
 }
