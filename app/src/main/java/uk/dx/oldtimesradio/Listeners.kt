@@ -43,13 +43,16 @@ object Listeners {
         if (!configured) { done(null); return }
         worker.execute {
             done(runCatching {
-                val (code, body) = call("GET", Presence.countUrl(DB, System.currentTimeMillis() - Presence.FRESH_MS), null)
-                if (code in 200..299) Presence.count(body) else null
+                // The whole list, counted by the server's clock (its reply's Date header), so
+                // a phone whose clock is off still sees everyone, itself included.
+                val (code, body, serverNow) = call("GET", Presence.listUrl(DB), null)
+                if (code in 200..299) Presence.countFresh(body, if (serverNow > 0) serverNow else System.currentTimeMillis()) else null
             }.getOrNull())
         }
     }
 
-    private fun call(method: String, url: String, body: String?): Pair<Int, String> {
+    /** One request: its status, body and the server's time from the Date header (0 if none). */
+    private fun call(method: String, url: String, body: String?): Triple<Int, String, Long> {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000; c.readTimeout = 10_000
         c.requestMethod = method
@@ -61,7 +64,7 @@ object Listeners {
             }
             val code = c.responseCode
             val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-            return code to text
+            return Triple(code, text, c.date)
         } finally { c.disconnect() }
     }
 }

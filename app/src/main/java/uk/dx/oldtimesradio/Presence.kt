@@ -48,6 +48,18 @@ object Presence {
         return n
     }
 
+    /**
+     * How many sets in the whole presence list ([reply]) checked in within [FRESH_MS] of
+     * [serverNow], the server's own time (from its reply's Date header), so a phone whose
+     * clock is wrong still counts everyone, itself included.
+     */
+    fun countFresh(reply: String, serverNow: Long): Int =
+        Regex("\"[^\"]+\"\\s*:\\s*\\{\\s*\"t\"\\s*:\\s*(\\d+)").findAll(reply)
+            .count { (it.groupValues[1].toLongOrNull() ?: 0L) >= serverNow - FRESH_MS }
+
+    /** The whole presence list (small: one entry per set that's playing or lately played). */
+    fun listUrl(db: String) = "${base(db)}/presence.json"
+
     /** A fresh anonymous id: 20 random letters and digits (Firebase key-safe). */
     fun newId(rnd: java.util.Random = java.security.SecureRandom()): String {
         val abc = "abcdefghijklmnopqrstuvwxyz0123456789"

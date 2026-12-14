@@ -35,4 +35,15 @@ class PresenceTest {
         assertTrue(Regex("^[a-z0-9]+$").matches(id))
         assertEquals("LISTENING NOW · 12", Presence.label(12))
     }
+
+    @Test fun countsByTheServersClock() {
+        val now = 1_797_287_200_000L
+        val reply = "{\"me\":{\"t\":${now - 30_000}},\"old\":{\"t\":${now - 600_000}}, \"edge\" : { \"t\" : ${now - 150_000} }}"
+        assertEquals(2, Presence.countFresh(reply, now))
+        assertEquals(0, Presence.countFresh("null", now))
+        assertEquals(0, Presence.countFresh("{}", now))
+        // A phone clock five minutes fast doesn't matter: the server's time is used.
+        assertEquals(1, Presence.countFresh("{\"me\":{\"t\":${now - 10_000}}}", now))
+        assertEquals("https://x-default-rtdb.firebaseio.com/presence.json", Presence.listUrl("https://x-default-rtdb.firebaseio.com/"))
+    }
 }

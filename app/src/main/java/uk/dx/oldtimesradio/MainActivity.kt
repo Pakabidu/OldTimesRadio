@@ -57,6 +57,11 @@ class MainActivity : Activity() {
             grille.postDelayed(this, Presence.BEAT_MS)
         }
     }
+    /** A one-off count soon after the set starts or stops, once its check-in has gone through. */
+    private val listenerSoon = Runnable {
+        if (Listeners.configured) Listeners.count { n -> runOnUiThread { if (n != null) grille.listeners = n } }
+    }
+    private var lastPlaying: Boolean? = null
     private val sleepClock = object : Runnable {
         override fun run() {
             showSleep()
@@ -67,6 +72,12 @@ class MainActivity : Activity() {
     /** Keeps the set in step with the phone or the cast speaker, and reports a failed tune-in. */
     private val streamListener: () -> Unit = {
         showState()
+        // Playing or stopped: refresh the listener badge in a few seconds, not a minute.
+        val playingNow = StreamService.state == StreamService.State.PLAYING
+        if (lastPlaying != playingNow) {
+            lastPlaying = playingNow
+            grille.removeCallbacks(listenerSoon); grille.postDelayed(listenerSoon, 4_000L)
+        }
         if (playState() == StreamService.State.ERROR) playError()?.let {
             Toast.makeText(this, it, Toast.LENGTH_LONG).show()
         }
