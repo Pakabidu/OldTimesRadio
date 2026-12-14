@@ -187,6 +187,12 @@ class GrilleView(ctx: Context) : CabinetView(ctx), MoodGlow {
     /** The music's level for the magic eye (0 quiet, 1 loud): it pulses brighter as it rises. */
     var eye = 0f
         set(v) { if (v != field) { field = v; invalidate() } }
+    /** How many are listening now, for the lit badge at the foot of the grille; null hides it. */
+    var listeners: Int? = null
+        set(v) { if (v != field) { field = v; invalidate(); Mood.relight() } }
+    private val badge = RectF()
+    private val badgeClip = android.graphics.Path()
+    private val badgeInk = paint { typeface = Radio.LABEL; textSize = 7.5f * t; letterSpacing = 0.18f; textAlign = Paint.Align.CENTER }
 
     private val recess = paint(Color.rgb(0x05, 0x05, 0x05))
     private val shade = paint()
@@ -246,6 +252,7 @@ class GrilleView(ctx: Context) : CabinetView(ctx), MoodGlow {
         c.restore()
         c.drawRoundRect(inner, 8 * d, 8 * d, rim)
         magicEye(c)
+        listeners?.let { drawBadge(c, it) }
     }
 
     /**
@@ -280,9 +287,29 @@ class GrilleView(ctx: Context) : CabinetView(ctx), MoodGlow {
         Screen.glass(c, RectF(x - er, y - er, x + er, y + er), 59, d, dust = 6)
     }
 
+    /**
+     * A small lit badge at the foot of the grille, like a maker's badge on the cloth:
+     * a backlit amber window in a worn chrome bezel saying how many are listening now.
+     */
+    private fun drawBadge(c: Canvas, n: Int) {
+        val h = badgeInk.textSize + 14 * d
+        val w = minOf(inner.width() * 0.8f, 170 * d)
+        badge.set(inner.centerX() - w / 2, inner.bottom - 10 * d - h, inner.centerX() + w / 2, inner.bottom - 10 * d)
+        Screen.bezel(c, badge, h / 2, 87, d)
+        val win = RectF(badge.left + 4 * d, badge.top + 4 * d, badge.right - 4 * d, badge.bottom - 4 * d)
+        c.save(); badgeClip.reset(); badgeClip.addRoundRect(win, win.height() / 2, win.height() / 2, android.graphics.Path.Direction.CW); c.clipPath(badgeClip)
+        val g = 0.55f + 0.45f * glow   // lit whenever it's shown, brighter as the set warms
+        Screen.face(c, win, g)
+        badgeInk.color = Screen.gold(g)
+        fitText(c, Presence.label(n), win.centerX(), win.centerY() + badgeInk.textSize * 0.36f, badgeInk, win.width() - win.height())
+        Screen.glass(c, win, 88, d, dust = 10)
+        c.restore()
+    }
+
     override fun glows(): List<Glow> {
         if (inner.isEmpty) return emptyList()
         val out = ArrayList<Glow>()
+        if (listeners != null && !badge.isEmpty) out += Glow(RectF(badge), Mood.AMBER, 0.7f, screen = true, radius = badge.height() / 2)
         if (glow > 0.01f) {
             val cy = inner.bottom - inner.height() * 0.32f
             out += Glow(RectF(inner.left + inner.width() * 0.15f, cy - inner.height() * 0.3f, inner.right - inner.width() * 0.15f, cy + inner.height() * 0.25f),

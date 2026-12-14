@@ -49,6 +49,14 @@ class MainActivity : Activity() {
     private var downloadReceiver: android.content.BroadcastReceiver? = null
     private var pendingInstall = -1L   // build waiting for the user to allow installs
     /** Winds the sleep knob's pointer back as the minutes run down, while the timer is on. */
+    /** Reads how many are listening, every minute while the set is open. */
+    private val listenerClock = object : Runnable {
+        override fun run() {
+            if (!Listeners.configured) { grille.listeners = null; return }
+            Listeners.count { n -> runOnUiThread { if (n != null) grille.listeners = n } }
+            grille.postDelayed(this, Presence.BEAT_MS)
+        }
+    }
     private val sleepClock = object : Runnable {
         override fun run() {
             showSleep()
@@ -720,6 +728,21 @@ class MainActivity : Activity() {
         heading("In the car")
         para("Bluetooth car stereos and headphones show the song and the station. Their next and previous " +
             "buttons change station; pause and play pause the set and bring the same station back.")
+        if (Listeners.configured) {
+            heading("Listening now")
+            para("The lit badge on the speaker shows how many people are playing Old Times Radio right now. " +
+                "While it plays, the set counts itself in with a random, anonymous number: nothing about you, " +
+                "where you are or what you listen to is sent.")
+            text.addView(radioButton(countMeLabel()) {}.apply {
+                setOnClickListener {
+                    Sfx.click(this@MainActivity)
+                    val on = !Store.countMe(this@MainActivity)
+                    Store.saveCountMe(this@MainActivity, on)
+                    if (!on) Listeners.leave(this@MainActivity)
+                    (it as Button).text = countMeLabel()
+                }
+            })
+        }
         heading("Updates")
         para("The set looks for a new version each time it opens and offers to install it.")
         text.addView(TextView(this).apply {
@@ -759,11 +782,14 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
+    private fun countMeLabel() = if (Store.countMe(this)) "Count me in: ON" else "Count me in: OFF"
+
     // ---- Lifecycle ----
 
 
     override fun onResume() {
         super.onResume()
+        grille.removeCallbacks(listenerClock); grille.post(listenerClock)
         showSeason()   // the lights come down by themselves on 1 February
         showState()
         // Look for a new build every time the app opens, and again on coming back to it
@@ -778,6 +804,11 @@ class MainActivity : Activity() {
             pendingInstall = -1
             Updater.downloaded(this, build)?.let { startActivity(Updater.installIntent(this, it)) }
         }
+    }
+
+    override fun onPause() {
+        grille.removeCallbacks(listenerClock)
+        super.onPause()
     }
 
     override fun onDestroy() {
