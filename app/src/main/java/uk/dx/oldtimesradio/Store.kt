@@ -44,6 +44,13 @@ object Store {
         p(ctx).edit().putString("favourites", a.toString()).apply()
     }
 
+    /** The listener counter: this set's anonymous id, made once. */
+    fun presenceId(ctx: Context): String = p(ctx).getString("presence_id", null)
+        ?: Presence.newId().also { p(ctx).edit().putString("presence_id", it).apply() }
+    /** Whether this set counts itself in the listener counter (Help can turn it off). */
+    fun countMe(ctx: Context) = p(ctx).getBoolean("count_me", true)
+    fun saveCountMe(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("count_me", on).apply()
+
     /** SOUND rocker: the set's own clicks and the stream together. */
     fun sound(ctx: Context) = p(ctx).getBoolean("sound", true)
     fun saveSound(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("sound", on).apply()

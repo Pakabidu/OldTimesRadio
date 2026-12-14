@@ -212,6 +212,16 @@ class StreamService : Service() {
     private var network: ConnectivityManager.NetworkCallback? = null
 
     private val retry = Runnable { reconnectNow() }
+    /** The listener counter: "still here" every minute while a station is actually playing. */
+    private val presence = object : Runnable {
+        override fun run() {
+            if (player?.isPlaying == true) Listeners.beat(this@StreamService)
+            main.postDelayed(this, Presence.BEAT_MS)
+        }
+    }
+    private var checkedIn = false
+    private fun checkIn() { if (!checkedIn) { checkedIn = true; main.removeCallbacks(presence); main.post(presence) } }
+    private fun checkOut() { if (checkedIn) { checkedIn = false; main.removeCallbacks(presence); Listeners.leave(this) } }
     /** Buffering for ages with nothing arriving: the stream has silently dropped. */
     private val stall = Runnable {
         val p = player ?: return@Runnable
@@ -348,6 +358,7 @@ class StreamService : Service() {
                 }
                 override fun onIsPlayingChanged(playing: Boolean) {
                     if (playing) {   // on the air: all's well again
+                        checkIn()
                         everPlayed = true; failingSince = 0L; attempt = 0
                         if (reconnecting) { reconnecting = false }
                         main.removeCallbacks(retry); main.removeCallbacks(stall)
@@ -360,6 +371,7 @@ class StreamService : Service() {
                     if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) return
                     main.removeCallbacks(standby)
                     if (!playWhenReady) {
+                        checkOut()
                         pausedAt = SystemClock.elapsedRealtime()
                         main.removeCallbacks(retry); main.removeCallbacks(stall)
                         reconnecting = false
@@ -496,6 +508,7 @@ class StreamService : Service() {
     }
 
     private fun shutDown(keepError: Boolean = false) {
+        checkOut()
         main.removeCallbacks(retry); main.removeCallbacks(stall); main.removeCallbacks(standby)
         unwatchNetwork()
         reconnecting = false; pausedAt = 0L
@@ -508,6 +521,7 @@ class StreamService : Service() {
     }
 
     override fun onDestroy() {
+        checkOut()
         main.removeCallbacks(retry); main.removeCallbacks(stall); main.removeCallbacks(standby)
         unwatchNetwork()
         reconnecting = false
