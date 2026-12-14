@@ -12,8 +12,12 @@ import java.util.concurrent.Executors
  * set, or when the user leaves themselves out (Help). Network calls run on one worker.
  */
 object Listeners {
-    /** The Firebase Realtime Database for the counter; empty until it's been made. */
-    const val DB = ""
+    /**
+     * The Firebase Realtime Database for the counter (the owner's project). Its rules let
+     * anyone read /presence (as a count) and write only their own 20-character id, stamped
+     * with the server's time; nothing else can be read or written.
+     */
+    const val DB = "https://old-times-radio-default-rtdb.europe-west1.firebasedatabase.app/"
 
     private val worker = Executors.newSingleThreadExecutor()
 

@@ -64,6 +64,13 @@ The whole app must feel like **warm, old radio equipment in used condition**: no
   lid; `HollyCornersView` puts holly on the bottom corners of both. Still parts are cached in
   a bitmap; bulbs and tinsel animate at ~14 fps. The coloured lights are the one seasonal
   exception to the warm-light colour rules. Decorations don't take touches.
+- Listener counter: `Presence` (pure, tested) + `Listeners` talk to the owner's Firebase
+  Realtime Database over REST (no SDK): while a station actually plays, `StreamService` PUTs
+  `presence/<anonymous id>` with a server timestamp every minute and DELETEs it on stop/pause;
+  `MainActivity` reads the count each minute while open into `GrilleView.listeners` (the lit
+  LISTENING NOW badge at the foot of the grille). Help has a Count me in switch. The DB rules
+  only allow reading /presence and writing your own 20-char id with t == now. To undo the
+  feature: the branch `before-listener-counter` is the set just before it.
 - `LitPanel`: the ruled lists in the lid (station log, favourites); backlit amber with
   glowing lettering when the mood light is on.
 - `Store`: preferences, including the station log as JSON.
