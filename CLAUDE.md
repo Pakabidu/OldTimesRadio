@@ -1,7 +1,8 @@
 # Old Times Radio — notes for Claude
 
 Old Times Radio is an Android internet radio player (Kotlin, views built in code, no
-layout XML), drawn as a 1940s portable wireless set.
+layout XML), drawn as a 1940s portable wireless set. It is a standalone project: don't
+mention or link any other app of the user's in code, docs, Help or commit messages.
 
 ## Design direction (always)
 
