@@ -26,6 +26,9 @@ object Upnp {
         val avType: String,
         val rendering: String? = null,
         val rcType: String? = null,
+        /** ConnectionManager: asked which formats the renderer can play. */
+        val connections: String? = null,
+        val cmType: String? = null,
     )
 
     const val SEARCH_TARGET = "urn:schemas-upnp-org:device:MediaRenderer:1"
@@ -69,15 +72,17 @@ object Upnp {
         val name = child(dev, "friendlyName")?.textContent?.trim().orEmpty().ifEmpty { "Media renderer" }
         var av: Pair<String, String>? = null
         var rc: Pair<String, String>? = null
+        var cm: Pair<String, String>? = null
         for (s in elements(dev, "service")) {
             val type = child(s, "serviceType")?.textContent?.trim() ?: continue
             val url = child(s, "controlURL")?.textContent?.trim() ?: continue
             val abs = runCatching { URL(URL(base), url).toString() }.getOrNull() ?: continue
             if (av == null && type.contains(":service:AVTransport:")) av = abs to type
             if (rc == null && type.contains(":service:RenderingControl:")) rc = abs to type
+            if (cm == null && type.contains(":service:ConnectionManager:")) cm = abs to type
         }
         val (avUrl, avType) = av ?: return null
-        return Renderer(name, location, avUrl, avType, rc?.first, rc?.second)
+        return Renderer(name, location, avUrl, avType, rc?.first, rc?.second, cm?.first, cm?.second)
     }
 
     /** A SOAP request for [action] on [serviceType], with its arguments in order. */
@@ -89,16 +94,57 @@ object Upnp {
         args.joinToString("") { (k, v) -> "<$k>${esc(v)}</$k>" } +
         "</u:$action></s:Body></s:Envelope>"
 
-    /** DIDL-Lite describing a radio stream, so the renderer can show the station's name. */
-    fun didl(name: String, url: String, mime: String): String =
+    /**
+     * DIDL-Lite describing the stream, so the renderer can show the station's name. It's a
+     * plain music track (older renderers reject "audio broadcast"), with the full DLNA
+     * [protocolInfo] the renderer said it accepts.
+     */
+    fun didl(name: String, url: String, protocolInfo: String): String =
         "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" " +
         "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">" +
         "<item id=\"0\" parentID=\"-1\" restricted=\"1\">" +
         "<dc:title>${esc(name)}</dc:title>" +
         "<upnp:artist>${esc(Tags.APP)}</upnp:artist>" +
-        "<upnp:class>object.item.audioItem.audioBroadcast</upnp:class>" +
-        "<res protocolInfo=\"http-get:*:$mime:*\">${esc(url)}</res>" +
+        "<upnp:class>object.item.audioItem.musicTrack</upnp:class>" +
+        "<res protocolInfo=\"${esc(protocolInfo)}\">${esc(url)}</res>" +
         "</item></DIDL-Lite>"
+
+    /** DLNA flags for a live stream: streaming transfer, no seeking. */
+    const val STREAM_FLAGS = "DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"
+
+    /**
+     * The protocolInfo to label a [mime] stream with, from the renderer's list of what it
+     * can play ([sink], from ConnectionManager's GetProtocolInfo): the renderer's own entry
+     * for that type (its DLNA profile, e.g. MP3), with live-stream flags added. Without a
+     * match (or a list), a sensible default for the type.
+     */
+    fun pickProtocol(sink: String?, mime: String): String {
+        val aliases = when (mime) {
+            "audio/mpeg" -> listOf("audio/mpeg", "audio/mp3", "audio/x-mpeg")
+            "audio/aac" -> listOf("audio/aac", "audio/vnd.dlna.adts", "audio/x-aac", "audio/mp4")
+            else -> listOf(mime)
+        }
+        val entries = sink.orEmpty().split(',').map { it.trim() }.filter { it.startsWith("http-get:", ignoreCase = true) }
+        val match = aliases.firstNotNullOfOrNull { a -> entries.firstOrNull { it.split(':').getOrNull(2).equals(a, ignoreCase = true) } }
+        if (match != null) {
+            val parts = match.split(':', limit = 4)
+            val type = parts[2]
+            val pn = parts.getOrNull(3)?.split(';')?.firstOrNull { it.startsWith("DLNA.ORG_PN=") }
+            return "http-get:*:$type:" + (if (pn != null) "$pn;$STREAM_FLAGS" else STREAM_FLAGS)
+        }
+        return when (mime) {
+            "audio/mpeg" -> "http-get:*:audio/mpeg:DLNA.ORG_PN=MP3;$STREAM_FLAGS"
+            else -> "http-get:*:$mime:$STREAM_FLAGS"
+        }
+    }
+
+    /** The fourth field of a protocolInfo: what goes in the stream's contentFeatures header. */
+    fun features(protocolInfo: String) = protocolInfo.split(':', limit = 4).getOrNull(3) ?: STREAM_FLAGS
+
+    /** The Sink list in a GetProtocolInfo reply (XML entities undone). */
+    fun sinkList(reply: String): String? =
+        Regex("<(?:\\w+:)?Sink>([^<]*)</").find(reply)?.groupValues?.get(1)
+            ?.replace("&lt;", "<")?.replace("&gt;", ">")?.replace("&quot;", "\"")?.replace("&apos;", "'")?.replace("&amp;", "&")
 
     /** The CurrentTransportState in a GetTransportInfo reply: PLAYING, STOPPED, TRANSITIONING… */
     fun transportState(reply: String): String? =
@@ -199,13 +245,27 @@ object Upnp {
         } finally { c.disconnect() }
     }
 
-    /** Plays [url] on [r], with [name] for its display. Some renderers want stopping first. */
-    fun play(r: Renderer, name: String, url: String) {
-        val mime = mime(url)
+    /** What the renderer can play (its GetProtocolInfo Sink list), or null if it won't say. */
+    fun sinkProtocols(r: Renderer): String? {
+        val url = r.connections ?: return null
+        val type = r.cmType ?: return null
+        return sinkList(soap(url, type, "GetProtocolInfo", emptyList()))
+    }
+
+    /**
+     * Plays [url] on [r], with [name] for its display, labelled [protocolInfo]. Some
+     * renderers want stopping first, and some need a moment before they'll take Play.
+     */
+    fun play(r: Renderer, name: String, url: String, protocolInfo: String = pickProtocol(null, mime(url))) {
         runCatching { stop(r) }
         soap(r.avTransport, r.avType, "SetAVTransportURI", listOf(
-            "InstanceID" to "0", "CurrentURI" to url, "CurrentURIMetaData" to didl(name, url, mime)))
-        soap(r.avTransport, r.avType, "Play", listOf("InstanceID" to "0", "Speed" to "1"))
+            "InstanceID" to "0", "CurrentURI" to url, "CurrentURIMetaData" to didl(name, url, protocolInfo)))
+        var last: Exception? = null
+        repeat(4) { i ->
+            try { soap(r.avTransport, r.avType, "Play", listOf("InstanceID" to "0", "Speed" to "1")); return }
+            catch (e: java.io.IOException) { last = e; Thread.sleep(600L * (i + 1)) }
+        }
+        throw last ?: java.io.IOException("Play refused")
     }
 
     fun stop(r: Renderer) { soap(r.avTransport, r.avType, "Stop", listOf("InstanceID" to "0")) }

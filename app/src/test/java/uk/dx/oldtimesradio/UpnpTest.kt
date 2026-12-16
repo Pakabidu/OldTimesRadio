@@ -82,7 +82,7 @@ class UpnpTest {
 
     @Test fun messagesAreEscaped() {
         val url = "http://h/stream?a=1&b=2"
-        val didl = Upnp.didl("Tom & Jerry's <Radio>", url, "audio/mpeg")
+        val didl = Upnp.didl("Tom & Jerry's <Radio>", url, Upnp.pickProtocol(null, "audio/mpeg"))
         assertTrue(didl.contains("<dc:title>Tom &amp; Jerry&apos;s &lt;Radio&gt;</dc:title>"))
         assertTrue(didl.contains(">http://h/stream?a=1&amp;b=2</res>"))
         val env = Upnp.envelope("urn:schemas-upnp-org:service:AVTransport:1", "SetAVTransportURI",
@@ -165,5 +165,32 @@ class UpnpTest {
             val err = runCatching { Upnp.soap(r.avTransport, r.avType, "SetAVTransportURI", listOf("InstanceID" to "0")) }.exceptionOrNull()
             assertEquals("402 Invalid Args", err?.message)
         }
+    }
+
+    /** A typical older AV receiver's list (abridged), like a Denon's. */
+    private val avrSink = "http-get:*:audio/L16;rate=44100;channels=2:DLNA.ORG_PN=LPCM," +
+        "http-get:*:audio/mpeg:DLNA.ORG_PN=MP3,http-get:*:audio/x-ms-wma:DLNA.ORG_PN=WMABASE," +
+        "http-get:*:audio/mp4:DLNA.ORG_PN=AAC_ISO_320,http-get:*:audio/vnd.dlna.adts:DLNA.ORG_PN=AAC_ADTS_320"
+
+    @Test fun picksTheRenderersOwnLabel() {
+        assertEquals("http-get:*:audio/mpeg:DLNA.ORG_PN=MP3;" + Upnp.STREAM_FLAGS, Upnp.pickProtocol(avrSink, "audio/mpeg"))
+        assertEquals("http-get:*:audio/vnd.dlna.adts:DLNA.ORG_PN=AAC_ADTS_320;" + Upnp.STREAM_FLAGS, Upnp.pickProtocol(avrSink, "audio/aac"))
+        // A renderer that only lists audio/mp3 for MP3 gets that name.
+        assertEquals("http-get:*:audio/mp3:" + Upnp.STREAM_FLAGS, Upnp.pickProtocol("http-get:*:audio/mp3:*", "audio/mpeg"))
+        // No list: a sensible default.
+        assertEquals("http-get:*:audio/mpeg:DLNA.ORG_PN=MP3;" + Upnp.STREAM_FLAGS, Upnp.pickProtocol(null, "audio/mpeg"))
+        assertEquals("DLNA.ORG_PN=MP3;" + Upnp.STREAM_FLAGS, Upnp.features(Upnp.pickProtocol(avrSink, "audio/mpeg")))
+    }
+
+    @Test fun readsTheSinkList() {
+        val reply = "<s:Envelope><s:Body><u:GetProtocolInfoResponse><Source></Source><Sink>" +
+            "http-get:*:audio/mpeg:DLNA.ORG_PN=MP3,http-get:*:audio/L16;rate=44100;channels=2:*</Sink></u:GetProtocolInfoResponse></s:Body></s:Envelope>"
+        assertEquals("http-get:*:audio/mpeg:DLNA.ORG_PN=MP3,http-get:*:audio/L16;rate=44100;channels=2:*", Upnp.sinkList(reply))
+    }
+
+    @Test fun describesItAsAMusicTrack() {
+        val d = Upnp.didl("Jazz", "http://192.168.1.5:40000/stream.mp3", Upnp.pickProtocol(avrSink, "audio/mpeg"))
+        assertTrue(d.contains("<upnp:class>object.item.audioItem.musicTrack</upnp:class>"))
+        assertTrue(d.contains("protocolInfo=\"http-get:*:audio/mpeg:DLNA.ORG_PN=MP3;DLNA.ORG_OP=00"))
     }
 }

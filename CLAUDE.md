@@ -52,6 +52,11 @@ The whole app must feel like **warm, old radio equipment in used condition**: no
 - `Caster`: casting to Google Cast (Default Media Receiver; `CastSetup` is the options
   provider) and DLNA renderers (`Upnp`: SSDP search, device description, AVTransport /
   RenderingControl SOAP; pure java.net, tested against a fake renderer in `UpnpTest`).
+  DLNA renderers are never handed the station's own URL: `Relay` (pure java.net, tested in
+  `RelayTest`) serves it from the phone as plain http on the LAN (no ICY, https unwrapped,
+  normalised Content-Type, DLNA streaming headers), labelled with the renderer's own
+  protocolInfo from ConnectionManager GetProtocolInfo (`Upnp.pickProtocol`), DIDL class
+  musicTrack, Play retried. `RelayService` (foreground, wake + Wi-Fi locks) keeps it alive.
   `MainActivity`'s `playState()`/`play()`/`stopPlaying()` send everything to the cast
   speaker when one is connected, otherwise to `StreamService`. Device picking uses our own
   dialog via `MediaRouter`, not `MediaRouteButton` (that needs an AppCompat theme).
@@ -83,7 +88,7 @@ The whole app must feel like **warm, old radio equipment in used condition**: no
   (`.github/workflows/build.yml`) runs unit tests and builds the APK on every push;
   watch it. Only builds from `main` are published as releases (with `version.txt`),
   which the in-app updater reads (it checks on every start, and at most hourly on return).
-- Pure-Kotlin modules (`Stations`, `Sleep`, `Tags`, `Upnp`, `Favourites`, `Reconnect`, `Season`) have JVM tests in `app/src/test`. Run them
+- Pure-Kotlin modules (`Stations`, `Sleep`, `Tags`, `Upnp`, `Favourites`, `Reconnect`, `Season`, `Presence`, `Relay`) have JVM tests in `app/src/test`. Run them
   locally with a plain Kotlin/JVM Gradle project. Keep new rules pure so they're testable.
   Tests compile against android.jar on CI: no JDK-only APIs (e.g. `com.sun.net.httpserver`).
 - Preview custom-drawn UI with a browser canvas mock (same geometry) before pushing.

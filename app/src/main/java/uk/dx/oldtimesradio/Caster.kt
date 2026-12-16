@@ -59,6 +59,23 @@ object Caster {
     private var routeCb: MediaRouter.Callback? = null
     private var searchRound = 0
     private var dlnaSince = 0L
+    /** The relay feeding the DLNA renderer from this phone (see [Relay]). */
+    @Volatile private var relay: Relay? = null
+
+    /** This phone's address on the home Wi-Fi (IPv4), for the renderer to fetch the relay from. */
+    private fun localIp(): String? {
+        val all = runCatching { java.net.NetworkInterface.getNetworkInterfaces().toList() }.getOrNull() ?: return null
+        val candidates = all.filter { runCatching { it.isUp && !it.isLoopback }.getOrDefault(false) }
+            .sortedBy { if (it.name.startsWith("wlan")) 0 else if (it.name.startsWith("eth")) 1 else 2 }
+        for (ni in candidates) for (a in ni.inetAddresses.toList())
+            if (a is java.net.Inet4Address && a.isSiteLocalAddress) return a.hostAddress
+        return null
+    }
+
+    private fun endRelay() {
+        relay?.close(); relay = null
+        appCtx?.let { RelayService.stop(it) }
+    }
     private var dlnaMisses = 0
 
     private val listeners = mutableSetOf<() -> Unit>()
@@ -175,6 +192,7 @@ object Caster {
     }
 
     private fun dropRenderer() {
+        endRelay()
         renderer = null
         state = StreamService.State.OFF; url = null
         endSleepIfIdle()
@@ -227,8 +245,20 @@ object Caster {
             dlnaSince = System.currentTimeMillis()
             changed()
             val mute = !(appCtx?.let { Store.sound(it) } ?: true)
+            appCtx?.let { RelayService.start(it, d.name) }   // keeps the phone feeding the relay
             worker.execute {
-                val e = runCatching { Upnp.play(d, s.name, s.url); if (mute) Upnp.mute(d, true) }.exceptionOrNull()
+                val e = runCatching {
+                    // Hand the renderer a plain http stream from this phone, labelled the way
+                    // it says it can play: many (older AV receivers especially) can't take an
+                    // internet radio stream as it comes.
+                    val ip = localIp() ?: throw java.io.IOException("the phone isn't on the Wi-Fi")
+                    val mime = Relay.probeMime(s.url)
+                    val proto = Upnp.pickProtocol(runCatching { Upnp.sinkProtocols(d) }.getOrNull(), mime)
+                    relay?.close()
+                    val r = Relay(s.url, mime, Upnp.features(proto)).also { relay = it }
+                    Upnp.play(d, s.name, r.url(ip), proto)
+                    if (mute) Upnp.mute(d, true)
+                }.exceptionOrNull()
                 if (e != null) main.post {
                     if (renderer === d && url == s.url) {
                         state = StreamService.State.ERROR
@@ -264,7 +294,7 @@ object Caster {
 
     fun stop() {
         if (!connected) return
-        renderer?.let { d -> worker.execute { runCatching { Upnp.stop(d) } } }
+        renderer?.let { d -> worker.execute { runCatching { Upnp.stop(d) } }; endRelay() }
         session?.remoteMediaClient?.stop()
         state = StreamService.State.OFF; url = null; error = null
         changed()
