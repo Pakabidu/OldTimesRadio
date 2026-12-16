@@ -31,6 +31,12 @@ jobs:
         with:
           name: OldTimesRadio-apk
           path: OldTimesRadio.apk
+      # The latest tag follows the newest main build (so old history isn't held on to by it).
+      - name: Point the latest tag at this build
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git tag -f latest
+          git push -f origin refs/tags/latest
       # Only builds from main are published, so the in-app update check never offers a work-in-progress branch.
       - uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
