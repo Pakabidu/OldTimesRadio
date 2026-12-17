@@ -190,7 +190,11 @@ class WornDrawable(base: Drawable, private val seed: Int, private val d: Float, 
  * darkness doesn't fall on it; lamps and buttons just throw a halo.
  */
 data class Glow(val rect: RectF, val colour: Int = Mood.AMBER, val strength: Float = 1f, val screen: Boolean = false,
-                val radius: Float = 0f)
+                val radius: Float = 0f,
+                /** Degrees the area is turned about its centre (a card propped at an angle). */
+                val angle: Float = 0f,
+                /** Lies on top of other screens: their wash isn't drawn over it (a card on a nameplate). */
+                val onTop: Boolean = false)
 
 /** A part with lit screens, dials or lamps that glow when the mood light is on. */
 interface MoodGlow {
@@ -261,6 +265,15 @@ class MoodLightView(ctx: Context, private val content: View) : View(ctx) {
     private val lit = ArrayList<Lit>()
     private val wash = Paint(Paint.ANTI_ALIAS_FLAG)
     private val cut = Path()
+    private val turn = android.graphics.Matrix()
+
+    /** A screen's outline, turned if it's propped at an angle. */
+    private fun outline(l: Lit, into: Path): Path {
+        into.reset(); into.addRoundRect(l.rect, l.glow.radius, l.glow.radius, Path.Direction.CW)
+        if (l.glow.angle != 0f) { turn.setRotate(l.glow.angle, l.rect.centerX(), l.rect.centerY()); into.transform(turn) }
+        return into
+    }
+    private val other = Path()
 
     override fun onDraw(c: Canvas) {
         if (fade <= 0.01f) return
@@ -272,10 +285,7 @@ class MoodLightView(ctx: Context, private val content: View) : View(ctx) {
         // The dark room, warmest and brightest near the lamp, kept off the backlit screens.
         val lx = w * 0.9f; val ly = -h * 0.06f
         c.save()
-        for (l in lit) if (l.glow.screen) {
-            cut.reset(); cut.addRoundRect(l.rect, l.glow.radius, l.glow.radius, Path.Direction.CW)
-            c.clipOutPath(cut)
-        }
+        for (l in lit) if (l.glow.screen) c.clipOutPath(outline(l, cut))
         dark.shader = RadialGradient(lx, ly, h * 1.15f,
             intArrayOf(Color.argb((40 * fade).toInt(), 0x30, 0x18, 0x06), Color.argb((150 * fade).toInt(), 0x14, 0x0A, 0x04),
                 Color.argb((205 * fade).toInt(), 0x06, 0x03, 0x01)),
@@ -288,14 +298,18 @@ class MoodLightView(ctx: Context, private val content: View) : View(ctx) {
 
         // Backlit screens: a little dimmer than daylight, washed warm by their own lamps.
         for (l in lit) if (l.glow.screen) {
+            c.save()
+            // Something lying on top of this screen (a card on a nameplate) keeps its own light.
+            for (o in lit) if (o !== l && o.glow.screen && o.glow.onTop) c.clipOutPath(outline(o, other))
+            val shape = outline(l, cut)
             wash.shader = null
-            val rr = l.glow.radius
-            wash.color = Color.argb((50 * fade).toInt(), 0x10, 0x06, 0x00); c.drawRoundRect(l.rect, rr, rr, wash)
+            wash.color = Color.argb((50 * fade).toInt(), 0x10, 0x06, 0x00); c.drawPath(shape, wash)
             wash.shader = RadialGradient(l.rect.centerX(), l.rect.bottom, maxOf(l.rect.width(), l.rect.height()),
                 Color.argb((70 * l.glow.strength * fade).toInt(), Color.red(l.glow.colour), Color.green(l.glow.colour), Color.blue(l.glow.colour)),
                 Color.argb((25 * l.glow.strength * fade).toInt(), Color.red(l.glow.colour), Color.green(l.glow.colour), Color.blue(l.glow.colour)),
                 Shader.TileMode.CLAMP)
-            c.drawRoundRect(l.rect, rr, rr, wash)
+            c.drawPath(shape, wash)
+            c.restore()
         }
         // Halos: light spilling out around every lit thing.
         for (l in lit) {

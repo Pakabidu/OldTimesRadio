@@ -78,6 +78,7 @@ class ChristmasView(ctx: Context, private val lid: Boolean) : CabinetView(ctx), 
             swags.forEachIndexed { i, sw -> fir(c, sw, 90 + i, 9 * d) }
             cone(c, hooks[0] + 2 * d, y0 + 4 * d, 9 * d, -0.3f); cone(c, hooks[2] - 2 * d, y0 + 4 * d, 9 * d, 0.3f)
             card(c, fw - 46 * d, y0 + 36 * d, 58 * d, 40 * d, 0.13f)
+            cardAt.set(fw - 46 * d - 29 * d, y0 + 36 * d - 20 * d, fw - 46 * d + 29 * d, y0 + 36 * d + 20 * d)
             bowX = hooks[1]; bowY = y0 + 1 * d; bowScale = 1.0f
         } else {
             val hooks = listOf(0.05f, 0.28f, 0.5f, 0.72f, 0.95f).map { 4 * d + it * (fw - 8 * d) }
@@ -98,6 +99,24 @@ class ChristmasView(ctx: Context, private val lid: Boolean) : CabinetView(ctx), 
             bowX = hooks[2]; bowY = y0 + 2 * d; bowScale = 1.15f
         }
         still?.recycle(); still = bmp
+    }
+
+    /** Where the greeting card is (unturned; it's propped at [CARD_TILT] degrees). */
+    private val cardAt = RectF()
+
+    /**
+     * Under the mood light the card is paper in a dark room: dimmed evenly all over, with
+     * a little warm light round its painted candle, rather than half lit by the nameplate.
+     */
+    private fun cardInTheDark(c: Canvas) {
+        if (!Mood.on || cardAt.isEmpty) return
+        c.save(); c.rotate(CARD_TILT, cardAt.centerX(), cardAt.centerY())
+        fill.shader = null; fill.color = Color.argb(0x7C, 0x1A, 0x0E, 0x06)
+        c.drawRect(cardAt, fill)
+        val fx = cardAt.left + cardAt.width() * 0.18f + 2.5f * d; val fy = cardAt.centerY() - cardAt.height() * 0.16f
+        fill.shader = RadialGradient(fx, fy, cardAt.height() * 0.6f, Color.argb(0x70, 0xFF, 0xB0, 0x50), Color.argb(0, 0xFF, 0xB0, 0x50), Shader.TileMode.CLAMP)
+        c.drawRect(cardAt, fill); fill.shader = null
+        c.restore()
     }
 
     private class Bauble(val x: Float, val len: Float, val r: Float, val colour: Int, val kind: Int)
@@ -126,6 +145,7 @@ class ChristmasView(ctx: Context, private val lid: Boolean) : CabinetView(ctx), 
         val time = SystemClock.uptimeMillis() / 1000f
         for (b in bulbs) halo(c, b.x + sin(b.tilt) * 8 * d, b.y + 11 * d, b.colour, brightness(b, time), 13 * d)
         still?.let { c.drawBitmap(it, 0f, 0f, null) }
+        cardInTheDark(c)
         for (s in strands) tinsel(c, s, time)
         for (b in bulbs) bulb(c, b, brightness(b, time))
         for ((x, y, col) in bubblers) bubbleLight(c, x, y, col, time)
@@ -348,7 +368,8 @@ class ChristmasView(ctx: Context, private val lid: Boolean) : CabinetView(ctx), 
 
     private fun a(c: Int, alpha: Int) = Color.argb(alpha.coerceIn(0, 255), Color.red(c), Color.green(c), Color.blue(c))
 
-    override fun glows(): List<Glow> =
+    override fun glows(): List<Glow> = (if (lid && !cardAt.isEmpty)
+        listOf(Glow(RectF(cardAt), Mood.AMBER, 0.15f, screen = true, angle = CARD_TILT, onTop = true)) else emptyList()) +
         bulbs.map { b -> val cx = b.x + sin(b.tilt) * 8 * d; val cy = b.y + 11 * d; Glow(RectF(cx - 5 * d, cy - 5 * d, cx + 5 * d, cy + 5 * d), b.colour, 0.7f) } +
         bubblers.map { (x, y, col) -> Glow(RectF(x - 6 * d, y - 60 * d, x + 6 * d, y - 6 * d), col, 0.8f) }
 
@@ -361,6 +382,8 @@ class ChristmasView(ctx: Context, private val lid: Boolean) : CabinetView(ctx), 
     }
 
     private companion object {
+        /** The greeting card's tilt, in degrees (the same 0.13 rad it's drawn at). */
+        const val CARD_TILT = 7.45f
         /** Old painted bulbs: red, green, amber, blue and warm white, a little faded. */
         val BULBS = intArrayOf(Color.rgb(0xE8, 0x34, 0x24), Color.rgb(0x3A, 0xB0, 0x48), Color.rgb(0xFF, 0x9C, 0x2C),
             Color.rgb(0x3C, 0x6C, 0xE0), Color.rgb(0xFF, 0xE4, 0xB4))
